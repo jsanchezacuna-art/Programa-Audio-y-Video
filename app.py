@@ -286,7 +286,7 @@ with st.sidebar:
         horizontal=True,
     )
 
-    mes_1 = st.selectbox("Mes 1", MESES, index=10)
+    mes_1 = st.selectbox("Mes 1", MESES, index=11)
     meses = [mes_1]
 
     if cantidad_meses == "2 Meses":
@@ -332,34 +332,35 @@ with st.sidebar:
         type=["xlsx", "xls", "csv", "html", "htm"],
     )
 
-    # Historial predeterminado de Octubre 2026 con todas las sustituciones y exclusiones
-    fechas_octubre_defecto = {
-        "Dáshler Sánchez": dt.date(2026, 10, 14),
-        "Evans Arguedas": dt.date(2026, 10, 28),
-        "Carlos Blanco": dt.date(2026, 10, 4),
-        "Carlos Enrique Pereira": dt.date(2026, 10, 4),
-        "Adiel Arias": dt.date(2026, 10, 18),
-        "Carlos Josué Pereira": dt.date(2026, 10, 7),
-        "David Herrera": dt.date(2026, 10, 7),
-        "Fran Vega": dt.date(2026, 10, 7),
-        "Henry Altamirano": dt.date(2026, 10, 21),
-        "Jossy Quesada": dt.date(2026, 10, 21),
-        "Julio Sánchez": dt.date(2026, 10, 11),
-        "José Alberto González": dt.date(2026, 10, 14),
-        "Javier García": dt.date(2026, 10, 21),
-        "Rafael Segura": dt.date(2026, 10, 25),
-        "Yoiser Vargas": dt.date(2026, 10, 28),
-        "Rodney Alfaro": dt.date(2026, 10, 18),
-        "José Pereira": dt.date(2026, 10, 4),
-        "Walter Sánchez": dt.date(2026, 10, 4),
-        "Sebastián Montero": dt.date(2026, 10, 28),
-        "Josué López": dt.date(2026, 10, 21),
-        "Kenneth Solís": dt.date(2026, 10, 25),
-        "Elixander Alvarado": dt.date(2026, 10, 18),
+    # Historial base actualizado hasta Noviembre 2026 para dar continuidad
+    fechas_base_defecto = {
+        "Adiel Arias": dt.date(2026, 11, 22),
+        "José Pereira": dt.date(2026, 11, 22),
+        "Iván Chavarría": dt.date(2026, 11, 18),
+        "Walter Sánchez": dt.date(2026, 11, 18),
+        "Fran Vega": dt.date(2026, 11, 18),
+        "Carlos Josué Pereira": dt.date(2026, 11, 25),
+        "David Herrera": dt.date(2026, 11, 25),
+        "Julio Sánchez": dt.date(2026, 11, 29),
+        "Dáshler Sánchez": dt.date(2026, 11, 25),
+        "Henry Altamirano": dt.date(2026, 11, 29),
+        "Elixander Alvarado": dt.date(2026, 11, 29),
+        "Rodney Alfaro": dt.date(2026, 11, 29),
+        "Jossy Quesada": dt.date(2026, 11, 11),
+        "Kenneth Solís": dt.date(2026, 11, 11),
+        "Rafael Segura": dt.date(2026, 11, 25),
+        "Carlos Enrique Pereira": dt.date(2026, 11, 11),
+        "José Alberto González": dt.date(2026, 11, 15),
+        "Javier García": dt.date(2026, 11, 15),
+        "Sebastián Montero": dt.date(2026, 11, 15),
+        "Evans Arguedas": dt.date(2026, 11, 15),
+        "Josué López": dt.date(2026, 11, 18),
+        "Yoiser Vargas": dt.date(2026, 11, 22),
+        "Carlos Blanco": dt.date(2026, 11, 22),
     }
 
     conteos_historial = {}
-    fechas_historial = dict(fechas_octubre_defecto)
+    fechas_historial = dict(fechas_base_defecto)
 
     if archivo_historial is not None:
         try:
@@ -406,7 +407,7 @@ with st.sidebar:
         }
     )
 
-    audio_defecto = sorted(set(nuevos + ["Dáshler Sánchez"]))
+    audio_defecto = sorted(set(nuevos + ["Dáshler Sánchez", "Rodney Alfaro"]))
 
     acomodador_defecto = sorted(
         {
@@ -577,8 +578,22 @@ for reunion in sorted(
     tipo_dia = "Domingo" if dia == "Domingo" else "Entre semana"
 
     reglas = [
-        ("Audio", audio),
-        ("Video", video),
+        (
+            "Audio",
+            [
+                hermano
+                for hermano in audio
+                if not (dia != "Domingo" and hermano == "Rodney Alfaro")
+            ],
+        ),
+        (
+            "Video",
+            [
+                hermano
+                for hermano in video
+                if not (dia != "Domingo" and hermano == "Rodney Alfaro")
+            ],
+        ),
         (
             "Micrófono",
             [
