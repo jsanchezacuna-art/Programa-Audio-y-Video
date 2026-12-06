@@ -11,7 +11,7 @@ import streamlit.components.v1 as components
 
 
 st.set_page_config(
-    page_title="Programa de Audio, Video, Micrófono y Acomodador",
+    page_title="Programa de Acomodador, Sonido, Video y Micrófono",
     layout="wide",
 )
 
@@ -27,7 +27,7 @@ DIAS_DESCANSO_MINIMO = 10
 MAX_ASIGNACIONES_MES = 2
 SIN_ASIGNAR = "⚠ SIN ASIGNAR"
 SIN_REUNION = "--- NO HAY REUNIÓN ---"
-PUESTOS = ["Audio", "Video", "Micrófono", "Acomodador"]
+PUESTOS = ["Acomodador", "Sonido", "Video", "Micrófono"]
 OPCION_AUTO = "Automático"
 
 
@@ -125,7 +125,7 @@ def leer_historial(archivo):
     for indice, fila in tabla.iterrows():
         valores = [str(valor).strip() for valor in fila.tolist()]
 
-        if "Audio" in valores and "Video" in valores:
+        if ("Audio" in valores or "Sonido" in valores) and "Video" in valores:
             tabla.columns = valores
             tabla = tabla.iloc[indice + 1:].reset_index(drop=True)
             break
@@ -140,7 +140,18 @@ def leer_historial(archivo):
         fecha = fecha_desde_valor(fila[columna_fecha]) if columna_fecha else None
 
         for puesto in PUESTOS:
-            columna = columnas.get(puesto.lower())
+            claves_posibles = [puesto.lower()]
+            if puesto == "Sonido":
+                claves_posibles.append("audio")
+            elif puesto == "Micrófono":
+                claves_posibles.append("micrófonos")
+            elif puesto == "Acomodador":
+                claves_posibles.append("acomodadores")
+
+            columna = next(
+                (columnas.get(clave) for clave in claves_posibles if columnas.get(clave) is not None),
+                None,
+            )
 
             if columna is None:
                 continue
@@ -264,7 +275,7 @@ def registrar(
     ultimas_fechas[hermano] = fecha
 
 
-st.title("Generador de Programa de Audio, Video, Micrófono y Acomodador")
+st.title("Generador de Programa de Acomodador, Sonido, Video y Micrófono")
 
 with st.sidebar:
     st.header("Configuración del período")
@@ -406,6 +417,26 @@ with st.sidebar:
         "José Alberto González",
     ]
 
+    acomodador_defecto = sorted(
+        {
+            "Carlos Enrique Pereira",
+            "Elixander Alvarado",
+            "Walter Sánchez",
+            "Rafael Segura",
+            "José Pereira",
+            "Julio Sánchez",
+            "Rodney Alfaro",
+            "Adiel Arias",
+            "Fran Vega",
+            "Yoiser Vargas",
+            "Jossy Quesada",
+            "Henry Altamirano",
+            "Evans Arguedas",
+        }
+    )
+
+    sonido_defecto = sorted(set(nuevos + ["Dáshler Sánchez", "Rodney Alfaro"]))
+
     video_defecto = sorted(
         {
             "José Pereira",
@@ -427,24 +458,20 @@ with st.sidebar:
         }
     )
 
-    audio_defecto = sorted(set(nuevos + ["Dáshler Sánchez", "Rodney Alfaro"]))
+    acomodador = lista_desde_area(
+        st.text_area(
+            "Acomodador",
+            "\n".join(acomodador_defecto),
+            height=170,
+        )
+    )
 
-    acomodador_defecto = sorted(
-        {
-            "Carlos Enrique Pereira",
-            "Elixander Alvarado",
-            "Walter Sánchez",
-            "Rafael Segura",
-            "José Pereira",
-            "Julio Sánchez",
-            "Rodney Alfaro",
-            "Adiel Arias",
-            "Fran Vega",
-            "Yoiser Vargas",
-            "Jossy Quesada",
-            "Henry Altamirano",
-            "Evans Arguedas",
-        }
+    sonido = lista_desde_area(
+        st.text_area(
+            "Sonido",
+            "\n".join(sonido_defecto),
+            height=145,
+        )
     )
 
     video = lista_desde_area(
@@ -455,27 +482,11 @@ with st.sidebar:
         )
     )
 
-    audio = lista_desde_area(
-        st.text_area(
-            "Audio",
-            "\n".join(audio_defecto),
-            height=145,
-        )
-    )
-
-    acomodador = lista_desde_area(
-        st.text_area(
-            "Acomodador",
-            "\n".join(acomodador_defecto),
-            height=170,
-        )
-    )
-
     todos = sorted(
         set(
-            video
-            + audio
-            + acomodador
+            acomodador
+            + sonido
+            + video
             + ["Iván Chavarría", "Carlos Blanco"]
         )
     )
@@ -618,14 +629,15 @@ for reunion in sorted(
     resultado = {}
     tipo_dia = "Domingo" if dia == "Domingo" else "Entre semana"
 
-    # Rodney Alfaro: domingos en Audio, Video, Micrófono y Acomodador;
-    # entre semana (ej. miércoles) solo Micrófono y Acomodador.
+    # Rodney Alfaro: domingos en Acomodador, Sonido, Video y Micrófono;
+    # entre semana (ej. miércoles) solo Acomodador y Micrófono.
     reglas = [
+        ("Acomodador", acomodador),
         (
-            "Audio",
+            "Sonido",
             [
                 hermano
-                for hermano in audio
+                for hermano in sonido
                 if not (dia != "Domingo" and hermano == "Rodney Alfaro")
             ],
         ),
@@ -648,7 +660,6 @@ for reunion in sorted(
                 )
             ],
         ),
-        ("Acomodador", acomodador),
     ]
 
     for puesto, autorizados in reglas:
@@ -734,11 +745,13 @@ datos = pd.DataFrame(
 st.subheader("Vista previa final")
 st.dataframe(datos, use_container_width=True, hide_index=True)
 
+columnas_programa = ["Fecha", *PUESTOS]
+
 filas_html = "".join(
     "<tr>"
     + "".join(
         f"<td>{html.escape(str(fila[columna]))}</td>"
-        for columna in datos.columns
+        for columna in columnas_programa
     )
     + "</tr>"
     for fila in filas
@@ -746,7 +759,7 @@ filas_html = "".join(
 
 encabezados_html = "".join(
     f"<th>{html.escape(columna)}</th>"
-    for columna in datos.columns
+    for columna in columnas_programa
 )
 
 nombre_seguro = html.escape(congregacion)
@@ -845,7 +858,7 @@ tr:nth-child(even) {
 
 <main id='programa'>
     <header>
-        <h1>PROGRAMA DE AUDIO, VIDEO, MICRÓFONO Y ACOMODADOR</h1>
+        <h1>PROGRAMA DE ACOMODADOR, SONIDO, VIDEO Y MICRÓFONO</h1>
         <p>Congregación $nombre_seguro | $periodo_seguro</p>
     </header>
 
@@ -920,6 +933,6 @@ components.html(html_programa, height=700, scrolling=True)
 st.download_button(
     "Descargar tabla CSV",
     datos.to_csv(index=False).encode("utf-8-sig"),
-    file_name="Programa_Audio_Video_Microfono_Acomodador.csv",
+    file_name="Programa_Acomodador_Sonido_Video_Microfono.csv",
     mime="text/csv",
 )
