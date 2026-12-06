@@ -43,16 +43,16 @@ def crear_reunion(fecha):
     }
 
 
-def generar_reuniones(anio, meses, dia_entre_semana):
+def generar_reuniones(periodos_meses, dia_entre_semana):
     fechas = []
     objetivo = NUMERO_DIA[dia_entre_semana]
 
-    for nombre_mes in meses:
+    for anio_mes, nombre_mes in periodos_meses:
         mes = NUMERO_MES[nombre_mes]
-        ultimo_dia = calendar.monthrange(anio, mes)[1]
+        ultimo_dia = calendar.monthrange(anio_mes, mes)[1]
 
         for dia in range(1, ultimo_dia + 1):
-            fecha = dt.date(anio, mes, dia)
+            fecha = dt.date(anio_mes, mes, dia)
             if fecha.weekday() in (objetivo, NUMERO_DIA["Domingo"]):
                 fechas.append(fecha)
 
@@ -272,8 +272,8 @@ with st.sidebar:
         "El Gallito",
     )
 
-    anio = st.number_input(
-        "Año",
+    anio_1 = st.number_input(
+        "Año (Mes 1)",
         min_value=2024,
         max_value=2035,
         value=2026,
@@ -287,11 +287,17 @@ with st.sidebar:
     )
 
     mes_1 = st.selectbox("Mes 1", MESES, index=11)
-    meses = [mes_1]
+    periodos_meses = [(int(anio_1), mes_1)]
 
     if cantidad_meses == "2 Meses":
         opciones_mes_2 = [mes for mes in MESES if mes != mes_1]
-        predeterminado = MESES[(MESES.index(mes_1) + 1) % 12]
+        indice_siguiente = (MESES.index(mes_1) + 1) % 12
+        predeterminado = MESES[indice_siguiente]
+        anio_2_sugerido = (
+            int(anio_1) + 1
+            if MESES.index(mes_1) == 11 and indice_siguiente == 0
+            else int(anio_1)
+        )
 
         mes_2 = st.selectbox(
             "Mes 2",
@@ -299,22 +305,34 @@ with st.sidebar:
             index=opciones_mes_2.index(predeterminado),
         )
 
-        meses.append(mes_2)
+        anio_2 = st.number_input(
+            "Año (Mes 2)",
+            min_value=2024,
+            max_value=2035,
+            value=anio_2_sugerido,
+            step=1,
+        )
+
+        periodos_meses.append((int(anio_2), mes_2))
 
     dia_semana = st.selectbox(
         "Día habitual entre semana",
         ["Miércoles", "Martes", "Jueves", "Lunes"],
     )
 
-    periodo = (
-        f"{meses[0]} {anio}"
-        if len(meses) == 1
-        else f"{meses[0]} y {meses[1]} {anio}"
-    )
+    if len(periodos_meses) == 1:
+        periodo = f"{periodos_meses[0][1]} {periodos_meses[0][0]}"
+    elif periodos_meses[0][0] == periodos_meses[1][0]:
+        periodo = f"{periodos_meses[0][1]} y {periodos_meses[1][1]} {periodos_meses[0][0]}"
+    else:
+        periodo = (
+            f"{periodos_meses[0][1]} {periodos_meses[0][0]} y "
+            f"{periodos_meses[1][1]} {periodos_meses[1][0]}"
+        )
 
     st.caption(f"Período activo: {periodo}")
 
-    configuracion = (int(anio), tuple(meses), dia_semana)
+    configuracion = (tuple(periodos_meses), dia_semana)
 
     if st.button(
         "Cargar fechas del período",
