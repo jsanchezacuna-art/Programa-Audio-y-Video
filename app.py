@@ -28,6 +28,7 @@ MAX_ASIGNACIONES_MES = 2
 SIN_ASIGNAR = "⚠ SIN ASIGNAR"
 SIN_REUNION = "--- NO HAY REUNIÓN ---"
 PUESTOS = ["Audio", "Video", "Micrófono", "Acomodador"]
+OPCION_AUTO = "Automático"
 
 
 def clave_reunion(fecha):
@@ -40,6 +41,7 @@ def crear_reunion(fecha):
         "fecha": fecha,
         "sin_reunion": False,
         "responsables": [],
+        "fijados": {puesto: OPCION_AUTO for puesto in PUESTOS},
     }
 
 
@@ -508,12 +510,14 @@ st.info(
     f"Reglas estrictas: autorización por puesto, una asignación por reunión, "
     f"{DIAS_DESCANSO_MINIMO} días de descanso y máximo "
     f"{MAX_ASIGNACIONES_MES} asignaciones mensuales. "
-    "Si no hay candidato válido, se mostrará SIN ASIGNAR."
+    "Si no hay candidato válido, se mostrará SIN ASIGNAR, salvo que fijes "
+    "manualmente a alguien en el puesto."
 )
 
 for reunion in st.session_state.reuniones:
     identificador = reunion["id"]
     fecha = reunion["fecha"]
+    reunion.setdefault("fijados", {puesto: OPCION_AUTO for puesto in PUESTOS})
 
     with st.expander(
         f"{fecha.strftime('%d/%m/%Y')} ({DIAS[fecha.weekday()]})",
@@ -562,6 +566,24 @@ for reunion in st.session_state.reuniones:
             key=f"ocupados-{identificador}",
         )
 
+        st.caption("Asignación manual específica para esta fecha (opcional)")
+        cols_fijados = st.columns(4)
+        opciones_manual = [OPCION_AUTO] + todos
+
+        for indice_puesto, puesto in enumerate(PUESTOS):
+            valor_actual = reunion["fijados"].get(puesto, OPCION_AUTO)
+            if valor_actual not in opciones_manual:
+                valor_actual = OPCION_AUTO
+
+            with cols_fijados[indice_puesto]:
+                seleccion = st.selectbox(
+                    f"Fijar {puesto}",
+                    opciones_manual,
+                    index=opciones_manual.index(valor_actual),
+                    key=f"fijar-{puesto}-{identificador}",
+                )
+                reunion["fijados"][puesto] = seleccion
+
 conteos_totales = dict(conteos_historial)
 ultimas_fechas = dict(fechas_historial)
 conteos_mes = {}
@@ -575,6 +597,7 @@ for reunion in sorted(
 ):
     fecha = reunion["fecha"]
     dia = DIAS[fecha.weekday()]
+    fijados = reunion.get("fijados", {})
 
     if reunion["sin_reunion"]:
         filas.append(
@@ -629,6 +652,23 @@ for reunion in sorted(
     ]
 
     for puesto, autorizados in reglas:
+        fijado_puesto = fijados.get(puesto, OPCION_AUTO)
+
+        if fijado_puesto != OPCION_AUTO:
+            resultado[puesto] = fijado_puesto
+            registrar(
+                fijado_puesto,
+                fecha,
+                asignados,
+                conteos_mes,
+                conteos_totales,
+                ultimas_fechas,
+                parejas_historial,
+            )
+            if puesto == "Micrófono":
+                ultimo_tipo_mic[fijado_puesto] = tipo_dia
+            continue
+
         candidatos = [
             hermano
             for hermano in autorizados
