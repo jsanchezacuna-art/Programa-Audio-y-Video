@@ -595,6 +595,8 @@ for reunion in sorted(
     resultado = {}
     tipo_dia = "Domingo" if dia == "Domingo" else "Entre semana"
 
+    # Rodney Alfaro: domingos en Audio, Video, Micrófono y Acomodador;
+    # entre semana (ej. miércoles) solo Micrófono y Acomodador.
     reglas = [
         (
             "Audio",
